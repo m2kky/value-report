@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="doc-hero">
+  <div>
+    <span class="eyebrow">ValueIMS operating guide</span>
+    <h1>Meta Reporter Documentation</h1>
+    <p>Run Meta data pulls, validate assets, monitor jobs, export CSV files, and generate client-ready PowerPoint reports from one local or hosted workspace.</p>
+  </div>
+  <div class="doc-version">
+    <strong>MVP</strong>
+    <span>FastAPI + SQLite + PPTX reports</span>
+  </div>
+</div>
+
+<div class="doc-layout">
+  <aside class="doc-nav">
+    <a href="#overview">Overview</a>
+    <a href="#quick-start">Quick start</a>
+    <a href="#meta-setup">Meta setup</a>
+    <a href="#workflow">Workflow</a>
+    <a href="#reports">Reports</a>
+    <a href="#deployment">Deployment</a>
+    <a href="#security">Security</a>
+    <a href="#troubleshooting">Troubleshooting</a>
+    <a href="#endpoints">Endpoints</a>
+  </aside>
+
+  <section class="doc-content">
+    <article id="overview" class="doc-section">
+      <h2>Overview</h2>
+      <p>Meta Reporter is built for agency reporting workflows: connect a client token, discover their Meta assets, choose the pages, ad accounts, Instagram accounts, and WhatsApp assets to include, then run a date-range job.</p>
+      <div class="doc-cards">
+        <div>
+          <strong>Data sources</strong>
+          <span>Ads Manager, Facebook Pages, Instagram Business, inbox conversations, WhatsApp analytics, and webhooks.</span>
+        </div>
+        <div>
+          <strong>Outputs</strong>
+          <span>Dashboard views, raw call trace, CSV exports, and branded PPTX reports in English or Arabic.</span>
+        </div>
+        <div>
+          <strong>Storage</strong>
+          <span>SQLite for structured rows, local storage for raw JSONL files, CSV exports, and generated reports.</span>
+        </div>
+      </div>
+    </article>
+
+    <article id="quick-start" class="doc-section">
+      <h2>Quick Start</h2>
+      <ol class="doc-steps">
+        <li>Create a virtual environment and install dependencies.</li>
+        <li>Start the FastAPI server.</li>
+        <li>Open the app and create your first client.</li>
+      </ol>
+      <pre class="doc-code"><code>python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m uvicorn meta_reporter.main:app --reload --host 127.0.0.1 --port 8000</code></pre>
+      <p class="doc-note">Local URL: <code>http://127.0.0.1:8000</code></p>
+    </article>
+
+    <article id="meta-setup" class="doc-section">
+      <h2>Meta Setup</h2>
+      <p>The app works best with a token that can access the client assets you want to report on. Use the strongest available token for discovery, then store extra page or business tokens when needed.</p>
+      <table class="doc-table">
+        <thead>
+          <tr><th>Area</th><th>Typical access needed</th><th>Used for</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Ads</td><td>Ad account insights access</td><td>Spend, reach, impressions, clicks, campaigns, platforms.</td></tr>
+          <tr><td>Facebook</td><td>Page access token</td><td>Page insights, posts, comments, replies.</td></tr>
+          <tr><td>Instagram</td><td>Linked Instagram Business account access</td><td>Profile metrics, media insights, comments, replies.</td></tr>
+          <tr><td>Inbox</td><td>Page messaging permissions</td><td>Messenger and Instagram conversation history where available.</td></tr>
+          <tr><td>Webhooks</td><td>Webhook verify token and app subscription</td><td>New events from the moment the client is connected.</td></tr>
+        </tbody>
+      </table>
+    </article>
+
+    <article id="workflow" class="doc-section">
+      <h2>Reporting Workflow</h2>
+      <div class="flow-list">
+        <div><span>1</span><strong>Create client</strong><p>Add the client name, notes, and first Meta token.</p></div>
+        <div><span>2</span><strong>Validate token</strong><p>Confirm the token owner, scopes, expiry, and usable asset access.</p></div>
+        <div><span>3</span><strong>Discover assets</strong><p>Pull available Pages, Instagram accounts, Ad Accounts, WABAs, and related assets.</p></div>
+        <div><span>4</span><strong>Select assets</strong><p>Keep only the accounts and pages that should be included in the report.</p></div>
+        <div><span>5</span><strong>Run job</strong><p>Pick a date range and data types, then watch the live job log.</p></div>
+        <div><span>6</span><strong>Export</strong><p>Review the dashboard, download CSV, or generate the branded PPTX.</p></div>
+      </div>
+    </article>
+
+    <article id="reports" class="doc-section">
+      <h2>PPTX Reports</h2>
+      <p>Reports are generated dynamically from the rows stored for each job. If a job does not include a data source, that section is skipped.</p>
+      <ul class="doc-list">
+        <li>Cover slide with client name, reporting period, and ValueIMS branding.</li>
+        <li>Executive summary and KPI snapshot.</li>
+        <li>Ads delivery trend, performance funnel, daily efficiency, campaign ranking, and campaign efficiency.</li>
+        <li>Facebook vs Instagram comparison and platform-specific cards.</li>
+        <li>Content mix, content examples, organic leaders, comments and inbox signals.</li>
+        <li>Recommendations, data volume, and data coverage tables.</li>
+      </ul>
+      <pre class="doc-code"><code>/jobs/&lt;job_id&gt;/report.pptx?lang=en
+/jobs/&lt;job_id&gt;/report.pptx?lang=ar</code></pre>
+    </article>
+
+    <article id="deployment" class="doc-section">
+      <h2>Deployment</h2>
+      <p>For online use, run the app behind HTTPS and put the database and generated files on persistent storage. Do not rely on temporary container storage for production jobs.</p>
+      <table class="doc-table">
+        <thead>
+          <tr><th>Environment variable</th><th>Purpose</th><th>Example</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>META_REPORTER_DB_PATH</code></td><td>SQLite database path</td><td><code>/data/meta_reporter.db</code></td></tr>
+          <tr><td><code>META_REPORTER_STORAGE_DIR</code></td><td>Raw JSONL and CSV storage</td><td><code>/data/storage</code></td></tr>
+          <tr><td><code>META_REPORTER_REPORT_DIR</code></td><td>PPTX report output</td><td><code>/data/storage/reports</code></td></tr>
+          <tr><td><code>META_REPORTER_AUTH_USERNAME</code></td><td>Optional Basic Auth username</td><td><code>admin</code></td></tr>
+          <tr><td><code>META_REPORTER_AUTH_PASSWORD</code></td><td>Optional Basic Auth password</td><td><code>use-a-long-secret</code></td></tr>
+          <tr><td><code>META_WEBHOOK_VERIFY_TOKEN</code></td><td>Meta webhook verification token</td><td><code>use-a-long-secret</code></td></tr>
+          <tr><td><code>META_GRAPH_VERSION</code></td><td>Meta Graph API version</td><td><code>v24.0</code></td></tr>
+        </tbody>
+      </table>
+      <pre class="doc-code"><code>python -m uvicorn meta_reporter.main:app --host 0.0.0.0 --port 8000</code></pre>
+    </article>
+
+    <article id="security" class="doc-section">
+      <h2>Security Checklist</h2>
+      <ul class="doc-list">
+        <li>Keep the GitHub repository private if you plan to commit database files, raw API responses, or report exports.</li>
+        <li>Set Basic Auth before exposing the app publicly.</li>
+        <li>Keep <code>/webhooks/meta</code> reachable by Meta and protect it with a strong webhook verify token.</li>
+        <li>Move tokens out of plaintext SQLite before serious multi-client production use.</li>
+        <li>Use HTTPS for browser access and Meta webhooks.</li>
+        <li>Back up the database and storage directory together so raw files still match database rows.</li>
+        <li>Rotate any Meta token that was ever exposed in a public repo, screenshot, or client message.</li>
+      </ul>
+    </article>
+
+    <article id="troubleshooting" class="doc-section">
+      <h2>Troubleshooting</h2>
+      <table class="doc-table">
+        <thead>
+          <tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Live update failed</td><td>Server stopped, reloaded, or a long job blocked the request.</td><td>Check server logs, refresh the job page, then retry the job if needed.</td></tr>
+          <tr><td>Missing Instagram metrics</td><td>Permission, API metric availability, or deprecated metric names.</td><td>Validate token and review job logs for one-by-one metric warnings.</td></tr>
+          <tr><td>WhatsApp has no rows</td><td>No WABA selected or unavailable analytics for the period.</td><td>Rediscover assets and confirm the business token has WABA access.</td></tr>
+          <tr><td>PPTX section missing</td><td>No stored rows for that data source in the job.</td><td>Run a new job with that data type selected.</td></tr>
+        </tbody>
+      </table>
+    </article>
+
+    <article id="endpoints" class="doc-section">
+      <h2>Key Endpoints</h2>
+      <div class="endpoint-list">
+        <div><code>GET /</code><span>Client list</span></div>
+        <div><code>GET /clients/new</code><span>Create client form</span></div>
+        <div><code>POST /clients/&lt;id&gt;/validate</code><span>Validate stored token</span></div>
+        <div><code>POST /clients/&lt;id&gt;/discover</code><span>Discover Meta assets</span></div>
+        <div><code>GET /jobs/&lt;id&gt;/live</code><span>Live job status and logs</span></div>
+        <div><code>GET /jobs/&lt;id&gt;/results</code><span>Dashboard report</span></div>
+        <div><code>GET /jobs/&lt;id&gt;/results.csv</code><span>CSV export</span></div>
+        <div><code>GET /jobs/&lt;id&gt;/report.pptx</code><span>PowerPoint export</span></div>
+        <div><code>GET /webhooks/meta</code><span>Meta webhook verification</span></div>
+        <div><code>POST /webhooks/meta</code><span>Store webhook events</span></div>
+        <div><code>GET /healthz</code><span>Deployment health check</span></div>
+      </div>
+    </article>
+  </section>
+</div>
+{% endblock %}

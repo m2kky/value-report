@@ -38,9 +38,50 @@ Optional:
 set META_GRAPH_VERSION=v24.0
 ```
 
+## Documentation
+
+The app includes an in-app documentation page at:
+
+```text
+http://127.0.0.1:8000/documentation
+```
+
+It covers setup, Meta access, reporting workflow, PPTX exports, deployment, security, troubleshooting, and key endpoints.
+
+## Deploy online
+
+The app can run on any host that supports Python or Docker. For online use, configure persistent storage for the SQLite database and generated files.
+
+Required production settings:
+
+```text
+META_REPORTER_DB_PATH=/data/meta_reporter.db
+META_REPORTER_STORAGE_DIR=/data/storage
+META_REPORTER_REPORT_DIR=/data/storage/reports
+META_REPORTER_AUTH_USERNAME=admin
+META_REPORTER_AUTH_PASSWORD=use-a-long-random-password
+META_WEBHOOK_VERIFY_TOKEN=use-a-long-random-token
+META_GRAPH_VERSION=v24.0
+```
+
+Docker build and run:
+
+```bash
+docker build -t meta-reporter .
+docker run --rm -p 8000:8000 --env-file .env -v meta-reporter-data:/data meta-reporter
+```
+
+Health check:
+
+```text
+/healthz
+```
+
 ## Notes before production
 
 - Tokens are stored in plaintext SQLite for the MVP. Move them to a secret manager or encrypted column before using this with real client data at scale.
 - `meta_reporter.db` and `storage/` are local/generated data and are intentionally ignored for public GitHub repositories because they can contain access tokens, raw messages, comments, and client report exports.
+- Set `META_REPORTER_AUTH_USERNAME` and `META_REPORTER_AUTH_PASSWORD` before exposing the app publicly.
+- `/webhooks/meta` remains publicly reachable for Meta webhook delivery and is protected by `META_WEBHOOK_VERIFY_TOKEN`.
 - WhatsApp and message history are restricted by Meta APIs. For ongoing Messenger, Instagram DM, and WhatsApp messages, add webhooks and store events from the moment the client is connected.
 - Meta UI numbers can differ from API numbers because of attribution settings, timezone, estimated metrics, delayed processing, and product-specific reporting differences.

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -9,7 +10,7 @@ from typing import Any, Iterator
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DB_PATH = BASE_DIR / "meta_reporter.db"
+DB_PATH = Path(os.getenv("META_REPORTER_DB_PATH", str(BASE_DIR / "meta_reporter.db"))).expanduser()
 
 
 def utc_now() -> str:
@@ -30,6 +31,7 @@ def json_loads(value: str | None, default: Any = None) -> Any:
 
 
 def connect() -> sqlite3.Connection:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")

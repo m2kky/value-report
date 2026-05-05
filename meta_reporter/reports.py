@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -16,7 +17,7 @@ from pptx.util import Inches, Pt
 from .db import BASE_DIR
 
 
-REPORT_DIR = BASE_DIR / "storage" / "reports"
+REPORT_DIR = Path(os.getenv("META_REPORTER_REPORT_DIR", str(BASE_DIR / "storage" / "reports"))).expanduser()
 BRAND_NAME = "ValueIMS"
 LOGO_PATH = BASE_DIR / "value logo.png"
 

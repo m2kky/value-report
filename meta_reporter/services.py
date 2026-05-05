@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -11,7 +12,7 @@ from .db import BASE_DIR, db, json_dumps, json_loads, utc_now
 from .meta_client import MetaAPIError, MetaClient, MetaResponse
 
 
-STORAGE_DIR = BASE_DIR / "storage"
+STORAGE_DIR = Path(os.getenv("META_REPORTER_STORAGE_DIR", str(BASE_DIR / "storage"))).expanduser()
 
 ADS_FIELDS = [
     "account_id",

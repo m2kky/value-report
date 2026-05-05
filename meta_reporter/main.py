@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import base64
+import secrets
 from os import getenv
 from pathlib import Path
 
 from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Request
-from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -31,6 +33,30 @@ app = FastAPI(title="Meta Reporter MVP")
 templates = Jinja2Templates(directory=str(BASE_DIR / "meta_reporter" / "templates"))
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "meta_reporter" / "static")), name="static")
 WEBHOOK_VERIFY_TOKEN = getenv("META_WEBHOOK_VERIFY_TOKEN", "meta-reporter")
+AUTH_USERNAME = getenv("META_REPORTER_AUTH_USERNAME", "")
+AUTH_PASSWORD = getenv("META_REPORTER_AUTH_PASSWORD", "")
+
+
+@app.middleware("http")
+async def optional_basic_auth(request: Request, call_next):
+    public_paths = {"/healthz", "/webhooks/meta"}
+    if AUTH_USERNAME and AUTH_PASSWORD and request.url.path not in public_paths:
+        header = request.headers.get("authorization", "")
+        valid = False
+        if header.lower().startswith("basic "):
+            try:
+                decoded = base64.b64decode(header.split(" ", 1)[1]).decode("utf-8")
+                username, password = decoded.split(":", 1)
+                valid = secrets.compare_digest(username, AUTH_USERNAME) and secrets.compare_digest(password, AUTH_PASSWORD)
+            except (ValueError, UnicodeDecodeError):
+                valid = False
+        if not valid:
+            return Response(
+                "Authentication required",
+                status_code=401,
+                headers={"WWW-Authenticate": 'Basic realm="Meta Reporter"'},
+            )
+    return await call_next(request)
 
 
 @app.on_event("startup")
@@ -41,6 +67,16 @@ def startup() -> None:
 @app.get("/")
 def index(request: Request):
     return templates.TemplateResponse("index.html", {"request": request, "clients": list_clients()})
+
+
+@app.get("/healthz")
+def healthz():
+    return {"ok": True}
+
+
+@app.get("/documentation")
+def documentation(request: Request):
+    return templates.TemplateResponse("documentation.html", {"request": request, "title": "Documentation"})
 
 
 @app.get("/clients/new")
