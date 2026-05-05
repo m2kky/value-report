@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>New client</h1>
+      <p>Add the first token. Discovery will show pages, Instagram accounts, ad accounts, and WhatsApp assets.</p>
+    </div>
+  </div>
+
+  <form class="panel" method="post">
+    <div class="form-grid">
+      <div class="field">
+        <label for="name">Client name</label>
+        <input id="name" name="name" required placeholder="Client name">
+      </div>
+      <div class="field">
+        <label for="token_type">Token type</label>
+        <select id="token_type" name="token_type">
+          <option value="user">User access token</option>
+          <option value="page">Page access token</option>
+          <option value="system_user">System user token</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label for="token">Access token</label>
+        <textarea id="token" name="token" required placeholder="Paste Meta access token"></textarea>
+        <span class="hint">MVP stores tokens locally in SQLite. Use a secret store before production.</span>
+      </div>
+      <div class="field full">
+        <label for="notes">Notes</label>
+        <textarea id="notes" name="notes" placeholder="Optional internal notes"></textarea>
+      </div>
+    </div>
+    <div class="actions" style="margin-top: 16px;">
+      <button class="button primary" type="submit">Create client</button>
+      <a class="button" href="/">Cancel</a>
+    </div>
+  </form>
+{% endblock %}
+

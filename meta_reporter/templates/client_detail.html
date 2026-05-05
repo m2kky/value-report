@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>{{ client.name }} <span class="hint">#{{ client.id }}</span></h1>
+      <p>{{ client.notes or "Client reporting workspace" }}</p>
+    </div>
+    <div class="actions">
+      <form method="post" action="/clients/{{ client.id }}/validate">
+        <button class="button" type="submit">Validate token</button>
+      </form>
+      <form method="post" action="/clients/{{ client.id }}/discover">
+        <button class="button" type="submit">Discover assets</button>
+      </form>
+      <a class="button primary" href="/clients/{{ client.id }}/jobs/new">Run report</a>
+    </div>
+  </div>
+
+  {% if notice %}
+    <div class="notice">{{ notice }}</div>
+  {% endif %}
+
+  <div class="grid">
+    <section class="panel span-8">
+      <div class="section-title"><h2>Tokens</h2></div>
+      {% if tokens %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Label</th>
+                <th>Owner</th>
+                <th>Preview</th>
+                <th>Scopes</th>
+                <th>Validated</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in tokens %}
+                <tr>
+                  <td><span class="badge">{{ item.token_type }}</span></td>
+                  <td>{{ item.label or "-" }}{% if item.is_primary %}<br><span class="hint">primary</span>{% endif %}</td>
+                  <td>{{ item.token_owner_name or "-" }}</td>
+                  <td>{{ item.token_preview }}</td>
+                  <td>
+                    {% if item.scopes %}
+                      {{ item.scopes | length }}
+                    {% elif item.token_type != "user" %}
+                      N/A
+                    {% else %}
+                      0
+                    {% endif %}
+                  </td>
+                  <td>{{ item.last_validated_at or "-" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty">No tokens yet.</div>
+      {% endif %}
+      <p class="hint">Page and system tokens may not expose scopes through the permissions endpoint; validation is confirmed by asset discovery and API test calls.</p>
+    </section>
+    <section class="panel span-4">
+      <div class="section-title"><h2>Reporting scope</h2></div>
+      <div class="grid">
+        <div class="metric span-12"><strong>{{ assets | selectattr("selected") | list | length }}</strong><span>Selected assets</span></div>
+        <div class="metric span-12"><strong>{{ jobs | length }}</strong><span>Recent jobs</span></div>
+        <div class="metric span-12"><strong>{{ tokens | length }}</strong><span>Tokens</span></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="section-title">
+      <h2>Add token</h2>
+      <span class="hint">Add User/System tokens beside Page tokens for ads, business, and WhatsApp discovery.</span>
+    </div>
+    <form method="post" action="/clients/{{ client.id }}/tokens">
+      <div class="form-grid">
+        <div class="field">
+          <label for="token_type">Token type</label>
+          <select id="token_type" name="token_type">
+            <option value="user">User access token</option>
+            <option value="page">Page access token</option>
+            <option value="system_user">System user token</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="label">Label</label>
+          <input id="label" name="label" placeholder="Optional label">
+        </div>
+        <div class="field full">
+          <label for="token">Access token</label>
+          <textarea id="token" name="token" required placeholder="Paste another Meta access token"></textarea>
+        </div>
+      </div>
+      <div class="actions" style="margin-top: 16px;">
+        <button class="button success" type="submit">Add token</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="section-title">
+      <h2>Assets</h2>
+      <span class="hint">Select what belongs to this client.</span>
+    </div>
+    {% if assets %}
+      <form method="post" action="/clients/{{ client.id }}/assets">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Use</th>
+                <th>Platform</th>
+                <th>Type</th>
+                <th>Name</th>
+                <th>Meta ID</th>
+                <th>Discovered</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for asset in assets %}
+                <tr>
+                  <td><input type="checkbox" name="asset_id" value="{{ asset.id }}" {% if asset.selected %}checked{% endif %}></td>
+                  <td><span class="badge">{{ asset.platform }}</span></td>
+                  <td>{{ asset.asset_type }}</td>
+                  <td><strong>{{ asset.name }}</strong></td>
+                  <td>{{ asset.meta_id }}</td>
+                  <td>{{ asset.discovered_at }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="actions" style="margin-top: 16px;">
+          <button class="button success" type="submit">Save selection</button>
+        </div>
+      </form>
+    {% else %}
+      <div class="empty">No assets discovered yet.</div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="section-title"><h2>Recent jobs</h2></div>
+    {% if jobs %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Range</th>
+              <th>Types</th>
+              <th>Status</th>
+              <th>Progress</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for job in jobs %}
+              <tr>
+                <td>#{{ job.id }}</td>
+                <td>{{ job.date_from }} to {{ job.date_to }}</td>
+                <td>{{ job.data_types | join(", ") }}</td>
+                <td><span class="badge {{ job.status }}">{{ job.status }}</span></td>
+                <td>{{ job.progress }}</td>
+                <td><a class="button" href="/jobs/{{ job.id }}">Open</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty">No jobs yet.</div>
+    {% endif %}
+  </section>
+{% endblock %}

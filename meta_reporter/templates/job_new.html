@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Run report</h1>
+      <p>{{ client.name }} · choose a date range and data blocks.</p>
+    </div>
+  </div>
+
+  <form class="panel" method="post">
+    <div class="form-grid">
+      <div class="field">
+        <label for="date_from">From</label>
+        <input id="date_from" name="date_from" type="date" required>
+      </div>
+      <div class="field">
+        <label for="date_to">To</label>
+        <input id="date_to" name="date_to" type="date" required>
+      </div>
+      <div class="field full">
+        <span class="label">Data blocks</span>
+        <div class="check-list">
+          <label class="check-item"><input type="checkbox" name="data_types" value="ads" checked> Ads Manager</label>
+          <label class="check-item"><input type="checkbox" name="data_types" value="facebook" checked> Facebook Page + comments</label>
+          <label class="check-item"><input type="checkbox" name="data_types" value="instagram" checked> Instagram + comments</label>
+          <label class="check-item"><input type="checkbox" name="data_types" value="inbox" checked> Inbox conversations</label>
+          <label class="check-item"><input type="checkbox" name="data_types" value="whatsapp"> WhatsApp</label>
+          <label class="check-item"><input type="checkbox" name="data_types" value="webhooks"> Stored webhooks</label>
+        </div>
+      </div>
+    </div>
+    <div class="actions" style="margin-top: 16px;">
+      <button class="button primary" type="submit">Start job</button>
+      <a class="button" href="/clients/{{ client.id }}">Back</a>
+    </div>
+  </form>
+
+  <section class="panel">
+    <div class="section-title"><h2>Selected assets</h2></div>
+    {% set selected_assets = assets | selectattr("selected") | list %}
+    {% if selected_assets %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Platform</th><th>Type</th><th>Name</th><th>Meta ID</th></tr></thead>
+          <tbody>
+            {% for asset in selected_assets %}
+              <tr>
+                <td>{{ asset.platform }}</td>
+                <td>{{ asset.asset_type }}</td>
+                <td>{{ asset.name }}</td>
+                <td>{{ asset.meta_id }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty">No selected assets. Go back and run discovery/select assets first.</div>
+    {% endif %}
+  </section>
+{% endblock %}

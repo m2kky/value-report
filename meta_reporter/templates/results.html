@@ -1,0 +1,632 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Results</h1>
+      <p>Job #{{ job.id }} - {{ job.client_name }} - {{ job.date_from }} to {{ job.date_to }}</p>
+    </div>
+    <div class="actions">
+      <a class="button" href="/jobs/{{ job.id }}">Job</a>
+      <a class="button primary" href="/jobs/{{ job.id }}/results.csv">Download CSV</a>
+      <a class="button success" href="/jobs/{{ job.id }}/report.pptx?lang=en">PPTX EN</a>
+      <a class="button success" href="/jobs/{{ job.id }}/report.pptx?lang=ar">PPTX AR</a>
+    </div>
+  </div>
+
+  <nav class="result-tabs" aria-label="Results sections">
+    <button class="tab-btn active" type="button" data-tab="overview">Overview</button>
+    <button class="tab-btn" type="button" data-tab="all-results">All Results</button>
+    <button class="tab-btn" type="button" data-tab="facebook-results">Facebook Results</button>
+    <button class="tab-btn" type="button" data-tab="instagram-results">Instagram Results</button>
+    <button class="tab-btn" type="button" data-tab="ads">Ads Manager</button>
+    <button class="tab-btn" type="button" data-tab="content">Content</button>
+    <button class="tab-btn" type="button" data-tab="engagement">Comments & Inbox</button>
+    <button class="tab-btn" type="button" data-tab="whatsapp">WhatsApp</button>
+    <button class="tab-btn" type="button" data-tab="organic">Organic insights</button>
+    <button class="tab-btn" type="button" data-tab="raw">Raw</button>
+  </nav>
+
+  <section id="tab-overview" class="tab-panel active">
+    <div class="kpi-grid">
+      {% for card in visuals.overview_cards %}
+        <article class="kpi-card">
+          <span>{{ card.label }}</span>
+          <strong>{{ card.value }}</strong>
+          <small>{{ card.note }}</small>
+        </article>
+      {% endfor %}
+    </div>
+
+    <div class="visual-grid">
+      <section class="visual-panel span-8">
+        <div class="section-title">
+          <h2>Performance trend</h2>
+          <span class="hint">Spend, impressions, clicks</span>
+        </div>
+        {% if visuals.ads.trend %}
+          <canvas id="overview-trend" class="chart-canvas" width="900" height="320"></canvas>
+        {% else %}
+          <div class="empty">No Ads trend data yet.</div>
+        {% endif %}
+      </section>
+
+      <section class="visual-panel span-4">
+        <div class="section-title"><h2>Data volume</h2></div>
+        <div class="stack-list">
+          {% for key, value in totals.items() %}
+            <div class="stack-row">
+              <span>{{ key | replace("_", " ") }}</span>
+              <strong>{{ value }}</strong>
+            </div>
+          {% endfor %}
+          <div class="stack-row">
+            <span>Raw API calls</span>
+            <strong>{{ visuals.raw_call_count }}</strong>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="visual-panel">
+      <div class="section-title">
+        <h2>Meta parity check</h2>
+        <span class="hint">Use this before comparing with Facebook or Ads Manager</span>
+      </div>
+      <div class="audit-grid">
+        {% for item in visuals.audit %}
+          <article class="audit-card {{ item.state }}">
+            <span>{{ item.label }}</span>
+            <strong>{{ item.value }}</strong>
+            <small>{{ item.detail }}</small>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  </section>
+
+  <section id="tab-all-results" class="tab-panel">
+    <section class="visual-panel">
+      <div class="section-title">
+        <h2>All Platforms Results</h2>
+        <span class="hint">Facebook + Instagram + paid platform metrics where Meta mixes sources</span>
+      </div>
+      {% if visuals.platform_results.all.has_data %}
+        <div class="suite-card-grid">
+          {% for card in visuals.platform_results.all.cards %}
+            <article class="suite-card">
+              <div class="suite-card-head">
+                <span>{{ card.arabic_label }}</span>
+                <small>{{ card.label }}</small>
+              </div>
+              <strong>{{ card.value_text }}</strong>
+              <p>{{ card.source }}</p>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty">Run a job with Ads, Facebook, and Instagram selected to build all-platform results.</div>
+      {% endif %}
+    </section>
+  </section>
+
+  <section id="tab-facebook-results" class="tab-panel">
+    <section class="visual-panel">
+      <div class="section-title">
+        <h2>Facebook Results</h2>
+        <span class="hint">Facebook platform Ads + Facebook Page organic insights</span>
+      </div>
+      {% if visuals.platform_results.facebook.has_data %}
+        <div class="suite-card-grid">
+          {% for card in visuals.platform_results.facebook.cards %}
+            <article class="suite-card">
+              <div class="suite-card-head">
+                <span>{{ card.arabic_label }}</span>
+                <small>{{ card.label }}</small>
+              </div>
+              <strong>{{ card.value_text }}</strong>
+              <p>{{ card.source }}</p>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty">Run a job with Facebook and Ads selected to build Facebook Results.</div>
+      {% endif %}
+    </section>
+  </section>
+
+  <section id="tab-instagram-results" class="tab-panel">
+    <section class="visual-panel">
+      <div class="section-title">
+        <h2>Instagram Results</h2>
+        <span class="hint">Built to match Meta Business Suite Results cards</span>
+      </div>
+      {% if visuals.instagram_results.has_data %}
+        <div class="suite-card-grid">
+          {% for card in visuals.instagram_results.cards %}
+            <article class="suite-card">
+              <div class="suite-card-head">
+                <span>{{ card.arabic_label }}</span>
+                <small>{{ card.label }}</small>
+              </div>
+              <strong>{{ card.value_text }}</strong>
+              <p>{{ card.source }}</p>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty">Run the job again with Instagram selected to fetch Business Suite style Instagram results.</div>
+      {% endif %}
+    </section>
+
+    <section class="visual-panel">
+      <div class="section-title">
+        <h2>Why these match Meta</h2>
+      </div>
+      <div class="audit-grid">
+        <article class="audit-card ok">
+          <span>Date range</span>
+          <strong>{{ job.date_from }} to {{ job.date_to }}</strong>
+          <small>Set this to the exact same range shown in Meta.</small>
+        </article>
+        <article class="audit-card ok">
+          <span>Platform filter</span>
+          <strong>Instagram</strong>
+          <small>Link clicks come from Ads insights filtered to publisher_platform=instagram.</small>
+        </article>
+        <article class="audit-card ok">
+          <span>Account metrics</span>
+          <strong>metric_type=total_value</strong>
+          <small>Views, reach, interactions, visits use Instagram account insights totals.</small>
+        </article>
+        <article class="audit-card warning">
+          <span>Comparison rule</span>
+          <strong>No row summing</strong>
+          <small>Reach and views should come direct from Meta totals, not summed from media rows.</small>
+        </article>
+      </div>
+    </section>
+  </section>
+
+  <section id="tab-ads" class="tab-panel">
+    <div class="kpi-grid compact">
+      {% for card in visuals.ads.cards %}
+        <article class="kpi-card">
+          <span>{{ card.label }}</span>
+          <strong>{{ card.value }}</strong>
+          <small>{{ card.note }}</small>
+        </article>
+      {% endfor %}
+    </div>
+
+    <div class="visual-grid">
+      <section class="visual-panel span-8">
+        <div class="section-title">
+          <h2>Daily delivery</h2>
+          <span class="hint">Normalized lines from Meta API rows</span>
+        </div>
+        {% if visuals.ads.trend %}
+          <canvas id="ads-trend" class="chart-canvas" width="900" height="320"></canvas>
+        {% else %}
+          <div class="empty">No daily Ads rows were returned.</div>
+        {% endif %}
+      </section>
+
+      <section class="visual-panel span-4">
+        <div class="section-title"><h2>Top campaigns</h2></div>
+        {% if visuals.ads.campaigns %}
+          <div class="bar-list">
+            {% for campaign in visuals.ads.campaigns[:8] %}
+              <div class="bar-row">
+                <div>
+                  <strong>{{ campaign.name }}</strong>
+                  <span>{{ campaign.spend_text }} spent</span>
+                </div>
+                <div class="bar-track"><i style="width: {{ campaign.bar }}%;"></i></div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty">No campaigns to rank.</div>
+        {% endif %}
+      </section>
+    </div>
+
+    <section class="visual-panel">
+      <div class="section-title"><h2>Campaign breakdown</h2></div>
+      {% if visuals.ads.campaigns %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Campaign</th>
+                <th>Spend</th>
+                <th>Reach</th>
+                <th>Impressions</th>
+                <th>Clicks</th>
+                <th>CTR</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for campaign in visuals.ads.campaigns %}
+                <tr>
+                  <td><strong>{{ campaign.name }}</strong><br><span class="hint">{{ campaign.id }}</span></td>
+                  <td>{{ campaign.spend_text }}</td>
+                  <td>{{ campaign.reach_text }}</td>
+                  <td>{{ campaign.impressions_text }}</td>
+                  <td>{{ campaign.clicks_text }}</td>
+                  <td>{{ campaign.ctr_text }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty">No Ads breakdown data yet.</div>
+      {% endif %}
+    </section>
+  </section>
+
+  <section id="tab-content" class="tab-panel">
+    <div class="kpi-grid compact">
+      {% for card in visuals.content.cards %}
+        <article class="kpi-card">
+          <span>{{ card.label }}</span>
+          <strong>{{ card.value }}</strong>
+          <small>{{ card.note }}</small>
+        </article>
+      {% endfor %}
+    </div>
+
+    <section class="visual-panel">
+      <div class="section-title"><h2>Top content</h2></div>
+      {% if visuals.content.top_items %}
+        <div class="content-grid">
+          {% for item in visuals.content.top_items %}
+            <article class="content-card">
+              {% if item.media_url %}
+                <img src="{{ item.media_url }}" alt="">
+              {% else %}
+                <div class="content-fallback">{{ item.platform[:2] | upper }}</div>
+              {% endif %}
+              <div class="content-body">
+                <div class="content-meta">
+                  <span class="badge">{{ item.platform }}</span>
+                  <span>{{ item.date or "-" }}</span>
+                </div>
+                <p>{{ item.text }}</p>
+                <div class="mini-metrics">
+                  <span><strong>{{ item.interactions_text }}</strong> interactions</span>
+                  <span><strong>{{ item.likes_text }}</strong> likes/reactions</span>
+                  <span><strong>{{ item.comments_text }}</strong> comments</span>
+                </div>
+                {% if item.url %}
+                  <a href="{{ item.url }}" target="_blank" rel="noreferrer">Open content</a>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty">No Facebook or Instagram content returned for this range.</div>
+      {% endif %}
+    </section>
+  </section>
+
+  <section id="tab-engagement" class="tab-panel">
+    <div class="kpi-grid compact">
+      {% for card in visuals.engagement.cards %}
+        <article class="kpi-card">
+          <span>{{ card.label }}</span>
+          <strong>{{ card.value }}</strong>
+          <small>{{ card.note }}</small>
+        </article>
+      {% endfor %}
+    </div>
+
+    <section class="visual-panel">
+      <div class="section-title"><h2>Inbox messages</h2></div>
+      {% if visuals.engagement.messages %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Platform</th><th>Time</th><th>Sender</th><th>Message</th><th>ID</th></tr></thead>
+            <tbody>
+              {% for item in visuals.engagement.messages %}
+                <tr>
+                  <td>{{ item.platform }}</td>
+                  <td>{{ item.time or "-" }}</td>
+                  <td>{{ item.sender }}</td>
+                  <td>{{ item.text or "-" }}</td>
+                  <td>{{ item.id or "-" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty">No inbox messages returned. Messenger/Instagram history depends on Page inbox permissions and API access.</div>
+      {% endif %}
+    </section>
+
+    <section class="visual-panel">
+      <div class="section-title"><h2>Conversations</h2></div>
+      {% if visuals.engagement.conversations %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Platform</th><th>Updated</th><th>Snippet</th><th>Messages</th><th>ID</th></tr></thead>
+            <tbody>
+              {% for item in visuals.engagement.conversations %}
+                <tr>
+                  <td>{{ item.platform }}</td>
+                  <td>{{ item.updated_time or "-" }}</td>
+                  <td>{{ item.snippet or "-" }}</td>
+                  <td>{{ item.message_count }}</td>
+                  <td>{{ item.id or "-" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty">No conversations in this range.</div>
+      {% endif %}
+    </section>
+
+    <div class="visual-grid">
+      <section class="visual-panel span-6">
+        <div class="section-title"><h2>Facebook comments</h2></div>
+        {% if visuals.engagement.facebook_comments %}
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Time</th><th>Author</th><th>Comment</th><th>Likes</th></tr></thead>
+              <tbody>
+                {% for item in visuals.engagement.facebook_comments %}
+                  <tr><td>{{ item.time }}</td><td>{{ item.author }}</td><td>{{ item.text }}</td><td>{{ item.likes }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty">No Facebook comments returned.</div>
+        {% endif %}
+      </section>
+
+      <section class="visual-panel span-6">
+        <div class="section-title"><h2>Instagram comments</h2></div>
+        {% if visuals.engagement.instagram_comments %}
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Time</th><th>Author</th><th>Comment</th><th>Likes</th></tr></thead>
+              <tbody>
+                {% for item in visuals.engagement.instagram_comments %}
+                  <tr><td>{{ item.time }}</td><td>{{ item.author }}</td><td>{{ item.text }}</td><td>{{ item.likes }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty">No Instagram comments returned.</div>
+        {% endif %}
+      </section>
+    </div>
+  </section>
+
+  <section id="tab-whatsapp" class="tab-panel">
+    <div class="kpi-grid compact">
+      {% for card in visuals.whatsapp.cards %}
+        <article class="kpi-card">
+          <span>{{ card.label }}</span>
+          <strong>{{ card.value }}</strong>
+          <small>{{ card.note }}</small>
+        </article>
+      {% endfor %}
+    </div>
+
+    <section class="visual-panel">
+      <div class="section-title"><h2>WhatsApp messages</h2></div>
+      {% if visuals.whatsapp.messages %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Sender</th><th>Message</th><th>ID</th></tr></thead>
+            <tbody>
+              {% for item in visuals.whatsapp.messages %}
+                <tr><td>{{ item.time }}</td><td>{{ item.sender }}</td><td>{{ item.text }}</td><td>{{ item.id }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty">No stored WhatsApp messages for this period. Historical WhatsApp messages must arrive through webhooks after setup.</div>
+      {% endif %}
+    </section>
+
+    <section class="visual-panel">
+      <div class="section-title"><h2>Message templates</h2></div>
+      {% if visuals.whatsapp.templates %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Status</th><th>Category</th><th>Language</th><th>ID</th></tr></thead>
+            <tbody>
+              {% for item in visuals.whatsapp.templates %}
+                <tr><td>{{ item.name }}</td><td>{{ item.status }}</td><td>{{ item.category }}</td><td>{{ item.language }}</td><td>{{ item.id }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty">No WhatsApp templates returned.</div>
+      {% endif %}
+    </section>
+  </section>
+
+  <section id="tab-organic" class="tab-panel">
+    <section class="visual-panel">
+      <div class="section-title">
+        <h2>Organic metric leaders</h2>
+        <span class="hint">{{ visuals.organic.metric_count }} metric rows</span>
+      </div>
+      {% if visuals.organic.top_metrics %}
+        <div class="metric-bars">
+          {% set max_metric = visuals.organic.top_metrics[0].value if visuals.organic.top_metrics else 0 %}
+          {% for metric in visuals.organic.top_metrics %}
+            <div class="metric-bar-row">
+              <div>
+                <strong>{{ metric.title }}</strong>
+                <span>{{ metric.source }} - {{ metric.name }}</span>
+              </div>
+              <b>{{ metric.value_text }}</b>
+              <div class="bar-track"><i style="width: {{ (metric.value / max_metric * 100) if max_metric else 0 }}%;"></i></div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty">No organic insight metrics returned yet.</div>
+      {% endif %}
+    </section>
+  </section>
+
+  <section id="tab-raw" class="tab-panel">
+    {% for source, group_map in groups.items() %}
+      <section class="visual-panel">
+        <div class="section-title"><h2>{{ source | title }}</h2></div>
+        {% for group_type, rows in group_map.items() %}
+          <details class="raw-details">
+            <summary>{{ group_type | replace("_", " ") | title }} - {{ rows | length }}</summary>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Meta ID</th>
+                    <th>Name</th>
+                    <th>Date</th>
+                    <th>Fields from Meta API</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in rows[:50] %}
+                    <tr>
+                      <td>{{ item.meta_id or "-" }}</td>
+                      <td>{{ item.name or "-" }}</td>
+                      <td>{{ item.date_start or "-" }}{% if item.date_stop and item.date_stop != item.date_start %} to {{ item.date_stop }}{% endif %}</td>
+                      <td><pre class="raw">{{ item.row | tojson(indent=2) }}</pre></td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% if rows | length > 50 %}
+              <p class="hint">Showing first 50 rows. Use CSV export for the full dataset.</p>
+            {% endif %}
+          </details>
+        {% endfor %}
+      </section>
+    {% endfor %}
+
+    <section class="visual-panel">
+      <div class="section-title"><h2>Raw files</h2></div>
+      {% if raw %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Source</th><th>API calls</th><th>File</th></tr></thead>
+            <tbody>
+              {% for row in raw %}
+                <tr>
+                  <td>{{ row.source }}</td>
+                  <td>{{ row.call_count }}</td>
+                  <td>{{ row.file_path }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty">No raw files captured.</div>
+      {% endif %}
+    </section>
+  </section>
+
+  <script>
+    const trend = {{ visuals.ads.trend | tojson }};
+
+    function activateTab(name) {
+      document.querySelectorAll(".tab-btn").forEach((button) => {
+        button.classList.toggle("active", button.dataset.tab === name);
+      });
+      document.querySelectorAll(".tab-panel").forEach((panel) => {
+        panel.classList.toggle("active", panel.id === `tab-${name}`);
+      });
+      drawCharts();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((button) => {
+      button.addEventListener("click", () => activateTab(button.dataset.tab));
+    });
+
+    function drawLineChart(canvasId, rows) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || !rows.length) return;
+      const ctx = canvas.getContext("2d");
+      const width = canvas.width;
+      const height = canvas.height;
+      const pad = 36;
+      const series = [
+        { key: "spend", label: "Spend", color: "#0866ff" },
+        { key: "impressions", label: "Impressions", color: "#20a46b" },
+        { key: "clicks", label: "Clicks", color: "#b16b00" }
+      ];
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+      ctx.strokeStyle = "#dce3ea";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 5; i += 1) {
+        const y = pad + ((height - pad * 2) / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(pad, y);
+        ctx.lineTo(width - pad, y);
+        ctx.stroke();
+      }
+
+      series.forEach((line, lineIndex) => {
+        const maxValue = Math.max(...rows.map((row) => Number(row[line.key]) || 0));
+        if (!maxValue) return;
+        ctx.beginPath();
+        rows.forEach((row, index) => {
+          const x = pad + (rows.length === 1 ? 0 : ((width - pad * 2) / (rows.length - 1)) * index);
+          const y = height - pad - ((Number(row[line.key]) || 0) / maxValue) * (height - pad * 2);
+          if (index === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = line.color;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = line.color;
+        ctx.fillRect(pad + lineIndex * 142, 14, 10, 10);
+        ctx.fillStyle = "#435160";
+        ctx.font = "12px Inter, system-ui, sans-serif";
+        ctx.fillText(line.label, pad + 16 + lineIndex * 142, 23);
+      });
+
+      ctx.fillStyle = "#627282";
+      ctx.font = "11px Inter, system-ui, sans-serif";
+      rows.slice(0, 1).concat(rows.slice(-1)).forEach((row, index) => {
+        const text = row.date || "";
+        const x = index === 0 ? pad : width - pad - ctx.measureText(text).width;
+        ctx.fillText(text, x, height - 10);
+      });
+    }
+
+    let chartsDrawn = false;
+    function drawCharts() {
+      if (!trend.length) return;
+      window.requestAnimationFrame(() => {
+        drawLineChart("overview-trend", trend);
+        drawLineChart("ads-trend", trend);
+      });
+      chartsDrawn = true;
+    }
+
+    drawCharts();
+  </script>
+{% endblock %}

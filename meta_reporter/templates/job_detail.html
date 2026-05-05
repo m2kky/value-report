@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Job #{{ job.id }}</h1>
+      <p>{{ job.client_name }} - {{ job.date_from }} to {{ job.date_to }}</p>
+    </div>
+    <div class="actions">
+      <a class="button" href="/clients/{{ job.client_id }}">Client</a>
+      <form method="post" action="/jobs/{{ job.id }}/retry">
+        <button class="button" type="submit">Run again</button>
+      </form>
+      <a id="results-link" class="button primary" href="/jobs/{{ job.id }}/results" {% if job.status != "completed" %}style="display: none;"{% endif %}>Results</a>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="grid">
+      <div class="metric span-4"><strong><span id="job-status" class="badge {{ job.status }}">{{ job.status }}</span></strong><span>Status</span></div>
+      <div class="metric span-4"><strong>{{ job.data_types | join(", ") }}</strong><span>Data blocks</span></div>
+      <div class="metric span-4"><strong id="job-progress">{{ job.progress }}</strong><span>Progress</span></div>
+    </div>
+    <pre id="job-error" class="raw" {% if not job.error %}style="display: none;"{% endif %}>{{ job.error or "" }}</pre>
+    <p id="live-hint" class="hint" {% if job.status not in ["queued", "running"] %}style="display: none;"{% endif %}>Live updates are running.</p>
+  </section>
+
+  <section class="panel">
+    <div class="section-title">
+      <h2>Live logs</h2>
+      <span id="log-count" class="hint">Waiting for logs...</span>
+    </div>
+    <div id="live-log-list" class="log-list" aria-live="polite"></div>
+  </section>
+
+  <section id="summary-panel" class="panel" {% if not job.summary %}style="display: none;"{% endif %}>
+    <div class="section-title"><h2>Summary</h2></div>
+    <pre id="job-summary" class="raw">{{ job.summary | tojson(indent=2) if job.summary else "" }}</pre>
+  </section>
+
+  <script>
+    const jobId = {{ job.id }};
+    let afterLogId = 0;
+    let logCount = 0;
+    let stopped = false;
+
+    function setStatus(status) {
+      const statusEl = document.getElementById("job-status");
+      statusEl.textContent = status;
+      statusEl.className = `badge ${status}`;
+    }
+
+    function appendLog(log) {
+      const list = document.getElementById("live-log-list");
+      const item = document.createElement("div");
+      item.className = `log-entry ${log.level}`;
+
+      const time = document.createElement("time");
+      time.textContent = new Date(log.created_at).toLocaleTimeString();
+
+      const message = document.createElement("span");
+      message.className = "log-message";
+      message.textContent = log.message;
+
+      item.appendChild(time);
+      item.appendChild(message);
+
+      if (log.context && Object.keys(log.context).length > 0) {
+        const context = document.createElement("code");
+        context.textContent = JSON.stringify(log.context);
+        item.appendChild(context);
+      }
+
+      list.appendChild(item);
+      list.scrollTop = list.scrollHeight;
+      logCount += 1;
+      document.getElementById("log-count").textContent = `${logCount} log lines`;
+    }
+
+    async function pollLive() {
+      if (stopped) return;
+      try {
+        const response = await fetch(`/jobs/${jobId}/live?after_log_id=${afterLogId}`, { cache: "no-store" });
+        if (!response.ok) throw new Error(`Live endpoint returned ${response.status}`);
+        const data = await response.json();
+        const job = data.job;
+
+        setStatus(job.status);
+        document.getElementById("job-progress").textContent = job.progress || "";
+
+        const errorEl = document.getElementById("job-error");
+        if (job.error) {
+          errorEl.style.display = "";
+          errorEl.textContent = job.error;
+        }
+
+        if (job.summary && Object.keys(job.summary).length > 0) {
+          document.getElementById("summary-panel").style.display = "";
+          document.getElementById("job-summary").textContent = JSON.stringify(job.summary, null, 2);
+        }
+
+        for (const log of data.logs) appendLog(log);
+        afterLogId = data.last_log_id;
+
+        if (data.has_results) {
+          document.getElementById("results-link").style.display = "";
+        }
+
+        if (["completed", "failed"].includes(job.status)) {
+          stopped = true;
+          document.getElementById("live-hint").style.display = "none";
+          return;
+        }
+      } catch (error) {
+        appendLog({
+          level: "warning",
+          message: "Live update failed",
+          context: { message: error.message },
+          created_at: new Date().toISOString()
+        });
+      }
+
+      window.setTimeout(pollLive, 2000);
+    }
+
+    pollLive();
+  </script>
+{% endblock %}
