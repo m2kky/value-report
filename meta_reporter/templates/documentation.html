@@ -1,172 +1,214 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="doc-hero">
-  <div>
-    <span class="eyebrow">ValueIMS operating guide</span>
-    <h1>Meta Reporter Documentation</h1>
-    <p>Run Meta data pulls, validate assets, monitor jobs, export CSV files, and generate client-ready PowerPoint reports from one local or hosted workspace.</p>
+<div class="doc-page" dir="rtl">
+  <div class="doc-hero user-guide-hero">
+    <div>
+      <span class="eyebrow">دليل المستخدم</span>
+      <h1>اعمل تقرير Meta كامل من غير تعقيد</h1>
+      <p>اتبع الخطوات دي عشان تضيف العميل، تجيب التوكن، تختار الحسابات المطلوبة، تشغل Job، وتطلع Dashboard أو CSV أو PPTX جاهز يتبعت للعميل.</p>
+      <div class="guide-actions">
+        <a class="button primary" href="/clients/new">ابدأ عميل جديد</a>
+        <a class="button" href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noreferrer">فتح Graph API Explorer</a>
+      </div>
+    </div>
+    <div class="doc-version">
+      <strong>6 خطوات</strong>
+      <span>Token → Assets → Job → Results → PPTX</span>
+    </div>
   </div>
-  <div class="doc-version">
-    <strong>MVP</strong>
-    <span>FastAPI + SQLite + PPTX reports</span>
+
+  <div class="doc-layout">
+    <aside class="doc-nav">
+      <a href="#start">ابدأ منين؟</a>
+      <a href="#token">إزاي أجيب التوكن؟</a>
+      <a href="#permissions">أختار صلاحيات إيه؟</a>
+      <a href="#client">إضافة العميل</a>
+      <a href="#assets">اختيار الحسابات</a>
+      <a href="#job">تشغيل الريبورت</a>
+      <a href="#outputs">النتائج والـ PPTX</a>
+      <a href="#problems">المشاكل الشائعة</a>
+      <a href="#safety">الأمان</a>
+    </aside>
+
+    <section class="doc-content">
+      <article id="start" class="doc-section guide-section">
+        <h2>ابدأ منين؟</h2>
+        <p>Meta Reporter بيجمع داتا من Meta Ads وFacebook وInstagram والـ Inbox حسب الصلاحيات اللي موجودة في التوكن. كل تقرير بيتبني حسب الداتا اللي اختارتها في الـ Job.</p>
+        <div class="flow-list guide-flow">
+          <div><span>1</span><strong>هات التوكن</strong><p>من Meta Graph API Explorer أو من System User داخل Business Manager.</p></div>
+          <div><span>2</span><strong>ضيف العميل</strong><p>اكتب اسم العميل وحط التوكن في صفحة New client.</p></div>
+          <div><span>3</span><strong>Validate</strong><p>اتأكد إن التوكن شغال ومقروء وعنده الصلاحيات المطلوبة.</p></div>
+          <div><span>4</span><strong>Discover assets</strong><p>اسحب الصفحات، حسابات الإعلانات، إنستجرام، واتساب، والبيزنسات المتاحة.</p></div>
+          <div><span>5</span><strong>Select assets</strong><p>اختار بس الحسابات اللي عايز تدخل في التقرير.</p></div>
+          <div><span>6</span><strong>Run report</strong><p>حدد الفترة ونوع الداتا، وبعدها حمل النتائج أو PPTX.</p></div>
+        </div>
+      </article>
+
+      <article id="token" class="doc-section guide-section">
+        <h2>إزاي أجيب Meta Token؟</h2>
+        <div class="guide-callout">
+          <strong>مهم:</strong>
+          <span>التوكن زي مفتاح الحساب. مايتبعتش في شات عام، ومايتحطش في GitHub، ولو اتسرب لازم يتعمله revoke أو يتغير فورًا.</span>
+        </div>
+        <ol class="doc-steps">
+          <li>افتح <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noreferrer">Meta Graph API Explorer</a>.</li>
+          <li>من قائمة <strong>Meta App</strong> اختار التطبيق المرتبط بالبيزنس.</li>
+          <li>من نوع التوكن اختار <strong>User Token</strong> كبداية.</li>
+          <li>افتح <strong>Permissions</strong> واختار الصلاحيات المناسبة من الجدول اللي تحت.</li>
+          <li>اضغط <strong>Generate Access Token</strong> وسجل دخول بالحساب اللي عنده صلاحية على صفحة العميل وحساب الإعلانات.</li>
+          <li>انسخ التوكن وحطه في التطبيق عند إنشاء العميل أو في Add token.</li>
+          <li>اضغط <strong>Validate token</strong> جوه التطبيق للتأكد إن التوكن شغال.</li>
+        </ol>
+        <p class="doc-note">لو التقرير هيشتغل بشكل متكرر لفترة طويلة، الأفضل استخدام Long-lived token أو System User token من Business Manager بدل token قصير المدة.</p>
+      </article>
+
+      <article id="permissions" class="doc-section guide-section">
+        <h2>أختار صلاحيات إيه حسب نوع الريبورت؟</h2>
+        <p>مش لازم تختار كل حاجة كل مرة. اختار الصلاحيات حسب الداتا المطلوبة، وبعدها التطبيق هيقولك أثناء Validation وDiscover لو في حاجة ناقصة.</p>
+        <div class="choice-grid">
+          <div>
+            <strong>إعلانات فقط</strong>
+            <span>Spend, Reach, Impressions, Clicks, Campaigns</span>
+            <code>ads_read</code>
+          </div>
+          <div>
+            <strong>Facebook Page</strong>
+            <span>Page insights, posts, comments, replies</span>
+            <code>pages_show_list</code>
+            <code>pages_read_engagement</code>
+            <code>pages_read_user_content</code>
+          </div>
+          <div>
+            <strong>Instagram Business</strong>
+            <span>Account insights, media insights, comments</span>
+            <code>instagram_basic</code>
+            <code>instagram_manage_insights</code>
+            <code>pages_show_list</code>
+          </div>
+          <div>
+            <strong>Inbox</strong>
+            <span>Messenger وInstagram conversations حسب الموافقات المتاحة</span>
+            <code>pages_messaging</code>
+            <code>instagram_manage_messages</code>
+          </div>
+          <div>
+            <strong>WhatsApp</strong>
+            <span>WABA assets, templates, analytics when available</span>
+            <code>whatsapp_business_management</code>
+          </div>
+          <div>
+            <strong>كل الداتا</strong>
+            <span>اختار الصلاحيات المطلوبة لكل الأقسام فوق، وبعدها شغل Ads + Facebook + Instagram + Inbox.</span>
+            <code>Validate ثم Discover</code>
+          </div>
+        </div>
+        <p class="doc-note">بعض الصلاحيات تحتاج App Review أو Advanced Access من Meta حسب نوع الحساب والاستخدام. لو التوكن شغال في Explorer ومش شغال هنا، راجع صلاحيات الشخص على Page وAd Account من Business Manager.</p>
+      </article>
+
+      <article id="client" class="doc-section guide-section">
+        <h2>إضافة العميل والتوكن</h2>
+        <div class="guide-split">
+          <div>
+            <h3>في صفحة New client</h3>
+            <ul class="doc-list">
+              <li><strong>Client name:</strong> اسم العميل اللي هيظهر في التقارير.</li>
+              <li><strong>Token type:</strong> اختار User أو Page أو Business حسب نوع التوكن.</li>
+              <li><strong>Access token:</strong> الصق التوكن كامل من Meta.</li>
+              <li><strong>Notes:</strong> اكتب ملاحظات داخلية عن الحساب أو مصدر التوكن.</li>
+            </ul>
+          </div>
+          <div class="guide-tip">
+            <strong>بعد الحفظ مباشرة</strong>
+            <span>اضغط Validate token. لو ظهر token owner وscopes يبقى التوكن اتقري. بعدها اضغط Discover assets.</span>
+          </div>
+        </div>
+      </article>
+
+      <article id="assets" class="doc-section guide-section">
+        <h2>اختيار الحسابات اللي تدخل التقرير</h2>
+        <p>بعد Discover assets، التطبيق هيعرض كل الأصول اللي قدر يشوفها. علم فقط على اللي يخص العميل الحالي.</p>
+        <table class="doc-table">
+          <thead>
+            <tr><th>Asset</th><th>اختاره إمتى؟</th><th>بيأثر على إيه؟</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Ad Account</td><td>لو عايز أرقام الإعلانات والحملات</td><td>Ads trend, campaign ranking, campaign efficiency, platform ads values</td></tr>
+            <tr><td>Facebook Page</td><td>لو عايز posts, comments, page insights</td><td>Facebook results, content, comments, organic insights</td></tr>
+            <tr><td>Instagram Account</td><td>لو عايز Instagram profile/media insights</td><td>Instagram results, content mix, comments</td></tr>
+            <tr><td>WhatsApp Business</td><td>لو العميل عنده WABA مربوط</td><td>WhatsApp analytics/templates where available</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article id="job" class="doc-section guide-section">
+        <h2>تشغيل الريبورت</h2>
+        <p>من صفحة العميل اضغط New report، حدد الفترة، وبعدها اختار نوع الداتا حسب هدفك.</p>
+        <div class="report-type-grid">
+          <div><strong>Performance Report</strong><span>اختار Ads + Facebook + Instagram</span></div>
+          <div><strong>Paid Ads فقط</strong><span>اختار Ads فقط لتسريع السحب</span></div>
+          <div><strong>Content Report</strong><span>اختار Facebook + Instagram</span></div>
+          <div><strong>Community Report</strong><span>اختار Facebook + Instagram + Inbox</span></div>
+          <div><strong>Full Client Report</strong><span>اختار كل المتاح لو محتاج صورة كاملة</span></div>
+        </div>
+        <p class="doc-note">كل ما تزود Data types، وقت السحب بيزيد. الـ Inbox والـ comments غالبًا أبطأ أقسام لأن فيها صفحات كثيرة ورسائل/تعليقات كتير.</p>
+      </article>
+
+      <article id="outputs" class="doc-section guide-section">
+        <h2>النتائج والـ PPTX</h2>
+        <div class="doc-cards">
+          <div>
+            <strong>Dashboard</strong>
+            <span>مراجعة سريعة للـ KPIs والـ charts والـ tables داخل المتصفح.</span>
+          </div>
+          <div>
+            <strong>CSV</strong>
+            <span>تحميل كل الصفوف المخزنة لو محتاج تحليل إضافي في Excel أو Sheets.</span>
+          </div>
+          <div>
+            <strong>PPTX</strong>
+            <span>تقرير قابل للتعديل باسم العميل وبراند ValueIMS، متاح English وArabic.</span>
+          </div>
+        </div>
+        <ul class="doc-list">
+          <li>لو عايز تبعته للعميل: افتح Results ثم اختار <strong>PPTX EN</strong> أو <strong>PPTX AR</strong>.</li>
+          <li>التقرير بيضيف الصفحات حسب الداتا المتاحة في الـ Job، فلو قسم مش مختار مش هيظهر.</li>
+          <li>قبل الإرسال، راجع أول 3 سلايدات والـ recommendations عشان تتأكد من اسم العميل والفترة.</li>
+        </ul>
+      </article>
+
+      <article id="problems" class="doc-section guide-section">
+        <h2>المشاكل الشائعة</h2>
+        <table class="doc-table">
+          <thead>
+            <tr><th>المشكلة</th><th>السبب غالبًا</th><th>تعمل إيه؟</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Token validation failed</td><td>التوكن منتهي أو ناقص صلاحيات</td><td>طلع token جديد، أو راجع صلاحيات الشخص على Business Manager.</td></tr>
+            <tr><td>Assets مش ظاهرة</td><td>الحساب اللي طلع التوكن مش Admin/Advertiser على الأصل</td><td>أضف الشخص للـ Page أو Ad Account ثم اعمل Discover تاني.</td></tr>
+            <tr><td>Instagram فاضي</td><td>IG مش Business/Professional أو مش مربوط بصفحة</td><td>اربط Instagram بالصفحة من Meta Business Suite.</td></tr>
+            <tr><td>Inbox بطيء</td><td>رسائل ومحادثات كتير أو API pagination</td><td>شغل فترة أقصر، أو شغل Inbox لوحده.</td></tr>
+            <tr><td>PPTX ناقص صفحة</td><td>الـ Job مفيهوش داتا للقسم ده</td><td>شغل Job جديد واختار Data type المناسب.</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article id="safety" class="doc-section guide-section">
+        <h2>الأمان وحفظ الداتا</h2>
+        <ul class="doc-list">
+          <li>ما تشاركش التوكن مع أي حد غير مسؤول عن الحساب.</li>
+          <li>استخدم كلمة سر قوية للتطبيق لو مرفوع أونلاين.</li>
+          <li>راجع صلاحيات التوكن قبل تسليمه أو استخدامه.</li>
+          <li>لو شكيت إن التوكن اتسرب، اعمله revoke من Meta وطلع واحد جديد.</li>
+          <li>للتحقق من التوكن، استخدم <a href="https://developers.facebook.com/tools/debug/accesstoken/" target="_blank" rel="noreferrer">Access Token Debugger</a>.</li>
+        </ul>
+        <div class="external-links">
+          <a href="https://developers.facebook.com/docs/facebook-login/guides/access-tokens/" target="_blank" rel="noreferrer">Meta Access Tokens Docs</a>
+          <a href="https://developers.facebook.com/docs/permissions/" target="_blank" rel="noreferrer">Meta Permissions Reference</a>
+          <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noreferrer">Graph API Explorer</a>
+        </div>
+      </article>
+    </section>
   </div>
-</div>
-
-<div class="doc-layout">
-  <aside class="doc-nav">
-    <a href="#overview">Overview</a>
-    <a href="#quick-start">Quick start</a>
-    <a href="#meta-setup">Meta setup</a>
-    <a href="#workflow">Workflow</a>
-    <a href="#reports">Reports</a>
-    <a href="#deployment">Deployment</a>
-    <a href="#security">Security</a>
-    <a href="#troubleshooting">Troubleshooting</a>
-    <a href="#endpoints">Endpoints</a>
-  </aside>
-
-  <section class="doc-content">
-    <article id="overview" class="doc-section">
-      <h2>Overview</h2>
-      <p>Meta Reporter is built for agency reporting workflows: connect a client token, discover their Meta assets, choose the pages, ad accounts, Instagram accounts, and WhatsApp assets to include, then run a date-range job.</p>
-      <div class="doc-cards">
-        <div>
-          <strong>Data sources</strong>
-          <span>Ads Manager, Facebook Pages, Instagram Business, inbox conversations, WhatsApp analytics, and webhooks.</span>
-        </div>
-        <div>
-          <strong>Outputs</strong>
-          <span>Dashboard views, raw call trace, CSV exports, and branded PPTX reports in English or Arabic.</span>
-        </div>
-        <div>
-          <strong>Storage</strong>
-          <span>SQLite for structured rows, local storage for raw JSONL files, CSV exports, and generated reports.</span>
-        </div>
-      </div>
-    </article>
-
-    <article id="quick-start" class="doc-section">
-      <h2>Quick Start</h2>
-      <ol class="doc-steps">
-        <li>Create a virtual environment and install dependencies.</li>
-        <li>Start the FastAPI server.</li>
-        <li>Open the app and create your first client.</li>
-      </ol>
-      <pre class="doc-code"><code>python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m uvicorn meta_reporter.main:app --reload --host 127.0.0.1 --port 8000</code></pre>
-      <p class="doc-note">Local URL: <code>http://127.0.0.1:8000</code></p>
-    </article>
-
-    <article id="meta-setup" class="doc-section">
-      <h2>Meta Setup</h2>
-      <p>The app works best with a token that can access the client assets you want to report on. Use the strongest available token for discovery, then store extra page or business tokens when needed.</p>
-      <table class="doc-table">
-        <thead>
-          <tr><th>Area</th><th>Typical access needed</th><th>Used for</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Ads</td><td>Ad account insights access</td><td>Spend, reach, impressions, clicks, campaigns, platforms.</td></tr>
-          <tr><td>Facebook</td><td>Page access token</td><td>Page insights, posts, comments, replies.</td></tr>
-          <tr><td>Instagram</td><td>Linked Instagram Business account access</td><td>Profile metrics, media insights, comments, replies.</td></tr>
-          <tr><td>Inbox</td><td>Page messaging permissions</td><td>Messenger and Instagram conversation history where available.</td></tr>
-          <tr><td>Webhooks</td><td>Webhook verify token and app subscription</td><td>New events from the moment the client is connected.</td></tr>
-        </tbody>
-      </table>
-    </article>
-
-    <article id="workflow" class="doc-section">
-      <h2>Reporting Workflow</h2>
-      <div class="flow-list">
-        <div><span>1</span><strong>Create client</strong><p>Add the client name, notes, and first Meta token.</p></div>
-        <div><span>2</span><strong>Validate token</strong><p>Confirm the token owner, scopes, expiry, and usable asset access.</p></div>
-        <div><span>3</span><strong>Discover assets</strong><p>Pull available Pages, Instagram accounts, Ad Accounts, WABAs, and related assets.</p></div>
-        <div><span>4</span><strong>Select assets</strong><p>Keep only the accounts and pages that should be included in the report.</p></div>
-        <div><span>5</span><strong>Run job</strong><p>Pick a date range and data types, then watch the live job log.</p></div>
-        <div><span>6</span><strong>Export</strong><p>Review the dashboard, download CSV, or generate the branded PPTX.</p></div>
-      </div>
-    </article>
-
-    <article id="reports" class="doc-section">
-      <h2>PPTX Reports</h2>
-      <p>Reports are generated dynamically from the rows stored for each job. If a job does not include a data source, that section is skipped.</p>
-      <ul class="doc-list">
-        <li>Cover slide with client name, reporting period, and ValueIMS branding.</li>
-        <li>Executive summary and KPI snapshot.</li>
-        <li>Ads delivery trend, performance funnel, daily efficiency, campaign ranking, and campaign efficiency.</li>
-        <li>Facebook vs Instagram comparison and platform-specific cards.</li>
-        <li>Content mix, content examples, organic leaders, comments and inbox signals.</li>
-        <li>Recommendations, data volume, and data coverage tables.</li>
-      </ul>
-      <pre class="doc-code"><code>/jobs/&lt;job_id&gt;/report.pptx?lang=en
-/jobs/&lt;job_id&gt;/report.pptx?lang=ar</code></pre>
-    </article>
-
-    <article id="deployment" class="doc-section">
-      <h2>Deployment</h2>
-      <p>For online use, run the app behind HTTPS and put the database and generated files on persistent storage. Do not rely on temporary container storage for production jobs.</p>
-      <table class="doc-table">
-        <thead>
-          <tr><th>Environment variable</th><th>Purpose</th><th>Example</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><code>META_REPORTER_DB_PATH</code></td><td>SQLite database path</td><td><code>/data/meta_reporter.db</code></td></tr>
-          <tr><td><code>META_REPORTER_STORAGE_DIR</code></td><td>Raw JSONL and CSV storage</td><td><code>/data/storage</code></td></tr>
-          <tr><td><code>META_REPORTER_REPORT_DIR</code></td><td>PPTX report output</td><td><code>/data/storage/reports</code></td></tr>
-          <tr><td><code>META_REPORTER_AUTH_USERNAME</code></td><td>Optional Basic Auth username</td><td><code>admin</code></td></tr>
-          <tr><td><code>META_REPORTER_AUTH_PASSWORD</code></td><td>Optional Basic Auth password</td><td><code>use-a-long-secret</code></td></tr>
-          <tr><td><code>META_WEBHOOK_VERIFY_TOKEN</code></td><td>Meta webhook verification token</td><td><code>use-a-long-secret</code></td></tr>
-          <tr><td><code>META_GRAPH_VERSION</code></td><td>Meta Graph API version</td><td><code>v24.0</code></td></tr>
-        </tbody>
-      </table>
-      <pre class="doc-code"><code>python -m uvicorn meta_reporter.main:app --host 0.0.0.0 --port 8000</code></pre>
-    </article>
-
-    <article id="security" class="doc-section">
-      <h2>Security Checklist</h2>
-      <ul class="doc-list">
-        <li>Keep the GitHub repository private if you plan to commit database files, raw API responses, or report exports.</li>
-        <li>Set Basic Auth before exposing the app publicly.</li>
-        <li>Keep <code>/webhooks/meta</code> reachable by Meta and protect it with a strong webhook verify token.</li>
-        <li>Move tokens out of plaintext SQLite before serious multi-client production use.</li>
-        <li>Use HTTPS for browser access and Meta webhooks.</li>
-        <li>Back up the database and storage directory together so raw files still match database rows.</li>
-        <li>Rotate any Meta token that was ever exposed in a public repo, screenshot, or client message.</li>
-      </ul>
-    </article>
-
-    <article id="troubleshooting" class="doc-section">
-      <h2>Troubleshooting</h2>
-      <table class="doc-table">
-        <thead>
-          <tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Live update failed</td><td>Server stopped, reloaded, or a long job blocked the request.</td><td>Check server logs, refresh the job page, then retry the job if needed.</td></tr>
-          <tr><td>Missing Instagram metrics</td><td>Permission, API metric availability, or deprecated metric names.</td><td>Validate token and review job logs for one-by-one metric warnings.</td></tr>
-          <tr><td>WhatsApp has no rows</td><td>No WABA selected or unavailable analytics for the period.</td><td>Rediscover assets and confirm the business token has WABA access.</td></tr>
-          <tr><td>PPTX section missing</td><td>No stored rows for that data source in the job.</td><td>Run a new job with that data type selected.</td></tr>
-        </tbody>
-      </table>
-    </article>
-
-    <article id="endpoints" class="doc-section">
-      <h2>Key Endpoints</h2>
-      <div class="endpoint-list">
-        <div><code>GET /</code><span>Client list</span></div>
-        <div><code>GET /clients/new</code><span>Create client form</span></div>
-        <div><code>POST /clients/&lt;id&gt;/validate</code><span>Validate stored token</span></div>
-        <div><code>POST /clients/&lt;id&gt;/discover</code><span>Discover Meta assets</span></div>
-        <div><code>GET /jobs/&lt;id&gt;/live</code><span>Live job status and logs</span></div>
-        <div><code>GET /jobs/&lt;id&gt;/results</code><span>Dashboard report</span></div>
-        <div><code>GET /jobs/&lt;id&gt;/results.csv</code><span>CSV export</span></div>
-        <div><code>GET /jobs/&lt;id&gt;/report.pptx</code><span>PowerPoint export</span></div>
-        <div><code>GET /webhooks/meta</code><span>Meta webhook verification</span></div>
-        <div><code>POST /webhooks/meta</code><span>Store webhook events</span></div>
-        <div><code>GET /healthz</code><span>Deployment health check</span></div>
-      </div>
-    </article>
-  </section>
 </div>
 {% endblock %}

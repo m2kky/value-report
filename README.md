@@ -46,7 +46,7 @@ The app includes an in-app documentation page at:
 http://127.0.0.1:8000/documentation
 ```
 
-It covers setup, Meta access, reporting workflow, PPTX exports, deployment, security, troubleshooting, and key endpoints.
+It is a user-facing Arabic guide for token setup, client onboarding, asset selection, report jobs, PPTX exports, troubleshooting, and safety notes.
 
 ## Deploy online
 
