@@ -23,6 +23,7 @@
     <button class="tab-btn" type="button" data-tab="engagement">Comments & Inbox</button>
     <button class="tab-btn" type="button" data-tab="whatsapp">WhatsApp</button>
     <button class="tab-btn" type="button" data-tab="organic">Organic insights</button>
+    <button class="tab-btn" type="button" data-tab="ai">AI</button>
     <button class="tab-btn" type="button" data-tab="raw">Raw</button>
   </nav>
 
@@ -484,6 +485,60 @@
     </section>
   </section>
 
+  <section id="tab-ai" class="tab-panel">
+    <div class="ai-workspace">
+      <aside class="ai-sidebar">
+        <div class="ai-sidebar-head">
+          <div>
+            <h2>Chats</h2>
+            <span>Saved for this client and period</span>
+          </div>
+          <button id="ai-new-chat" class="button primary" type="button">New Chat</button>
+        </div>
+        <div id="ai-chat-list" class="ai-chat-list">
+          <div class="ai-placeholder">Open the AI tab to load chats.</div>
+        </div>
+      </aside>
+
+      <section class="ai-chat-panel">
+        <div class="ai-controls">
+          <label class="ai-control">
+            <span>Model</span>
+            <select id="ai-model" aria-label="OpenRouter model"></select>
+          </label>
+
+          <details class="ai-source-picker">
+            <summary>
+              Data sources
+              <span id="ai-source-count" class="badge">0 selected</span>
+            </summary>
+            <div id="ai-source-list" class="ai-source-list"></div>
+          </details>
+
+          <label class="ai-raw-toggle">
+            <input id="ai-include-raw" type="checkbox">
+            <span>Include raw data</span>
+          </label>
+        </div>
+
+        <div id="ai-messages" class="ai-messages" aria-live="polite">
+          <div class="ai-empty">
+            <strong>Ask for recommendations, campaign ideas, or analysis.</strong>
+            <span>Select exactly which report sources the model may read.</span>
+          </div>
+        </div>
+
+        <form id="ai-chat-form" class="ai-composer">
+          <textarea id="ai-message" rows="3" placeholder="مثال: بناءً على Facebook Results و Ads Manager اديني 3 أفكار كامبين..." required></textarea>
+          <div class="ai-composer-footer">
+            <span id="ai-status" class="hint">The model only receives the sources selected above.</span>
+            <button id="ai-send" class="button primary" type="submit">Send</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </section>
+
   <section id="tab-raw" class="tab-panel">
     {% for source, group_map in groups.items() %}
       <section class="visual-panel">
@@ -555,6 +610,7 @@
         panel.classList.toggle("active", panel.id === `tab-${name}`);
       });
       drawCharts();
+      if (name === "ai") loadAI();
     }
 
     document.querySelectorAll(".tab-btn").forEach((button) => {
@@ -616,6 +672,266 @@
         ctx.fillText(text, x, height - 10);
       });
     }
+
+    const aiJobId = {{ job.id }};
+    let aiLoaded = false;
+    let aiState = { models: [], sources: [], chats: [] };
+    let activeChatId = null;
+
+    async function aiRequest(url, options = {}) {
+      const response = await fetch(url, {
+        ...options,
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "AI request failed");
+      return body;
+    }
+
+    function setAIStatus(message, isError = false) {
+      const status = document.getElementById("ai-status");
+      status.textContent = message;
+      status.classList.toggle("ai-error", isError);
+    }
+
+    async function loadAI() {
+      if (aiLoaded) return;
+      aiLoaded = true;
+      setAIStatus("Loading chats and sources...");
+      try {
+        aiState = await aiRequest(`/jobs/${aiJobId}/ai`);
+        renderAIModels();
+        renderAISources();
+        renderAIChats();
+        if (aiState.chats.length) await openAIChat(aiState.chats[0].id);
+        else setAIStatus("Choose sources, then send a message or start a New Chat.");
+      } catch (error) {
+        aiLoaded = false;
+        setAIStatus(error.message, true);
+      }
+    }
+
+    function renderAIModels() {
+      const select = document.getElementById("ai-model");
+      select.replaceChildren();
+      const groups = new Map();
+      aiState.models.forEach((model) => {
+        let target = select;
+        if (model.group) {
+          if (!groups.has(model.group)) {
+            const group = document.createElement("optgroup");
+            group.label = model.group;
+            groups.set(model.group, group);
+            select.append(group);
+          }
+          target = groups.get(model.group);
+        }
+        const option = document.createElement("option");
+        option.value = model.id;
+        option.textContent = model.label;
+        target.append(option);
+      });
+    }
+
+    function renderAISources() {
+      const list = document.getElementById("ai-source-list");
+      list.replaceChildren();
+      aiState.sources.forEach((source, sourceIndex) => {
+        const group = document.createElement("details");
+        group.className = "ai-source-group";
+        group.open = sourceIndex < 3;
+
+        const summary = document.createElement("summary");
+        const parent = document.createElement("input");
+        parent.type = "checkbox";
+        parent.className = "ai-source-parent";
+        parent.addEventListener("click", (event) => event.stopPropagation());
+        const title = document.createElement("strong");
+        title.textContent = source.label;
+        summary.append(parent, title);
+        group.append(summary);
+
+        const children = document.createElement("div");
+        children.className = "ai-source-children";
+        source.children.forEach((child) => {
+          const label = document.createElement("label");
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.value = child.id;
+          checkbox.className = "ai-source-child";
+          checkbox.addEventListener("change", () => {
+            syncAISourceParent(group);
+            updateAISourceCount();
+          });
+          const text = document.createElement("span");
+          text.textContent = child.count === undefined ? child.label : `${child.label} (${child.count})`;
+          label.append(checkbox, text);
+          children.append(label);
+        });
+        parent.addEventListener("change", () => {
+          children.querySelectorAll("input").forEach((checkbox) => {
+            checkbox.checked = parent.checked;
+          });
+          parent.indeterminate = false;
+          updateAISourceCount();
+        });
+        group.append(children);
+        list.append(group);
+        syncAISourceParent(group);
+      });
+      updateAISourceCount();
+    }
+
+    function syncAISourceParent(group) {
+      const parent = group.querySelector(".ai-source-parent");
+      const children = [...group.querySelectorAll(".ai-source-child")];
+      const checked = children.filter((child) => child.checked).length;
+      parent.checked = checked === children.length && children.length > 0;
+      parent.indeterminate = checked > 0 && checked < children.length;
+    }
+
+    function selectedAISources() {
+      return [...document.querySelectorAll(".ai-source-child:checked")].map((item) => item.value);
+    }
+
+    function updateAISourceCount() {
+      const count = selectedAISources().length;
+      document.getElementById("ai-source-count").textContent = `${count} selected`;
+    }
+
+    function renderAIChats() {
+      const list = document.getElementById("ai-chat-list");
+      list.replaceChildren();
+      if (!aiState.chats.length) {
+        const empty = document.createElement("div");
+        empty.className = "ai-placeholder";
+        empty.textContent = "No saved chats for this period.";
+        list.append(empty);
+        return;
+      }
+      aiState.chats.forEach((chat) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "ai-chat-item";
+        button.classList.toggle("active", chat.id === activeChatId);
+        const title = document.createElement("strong");
+        title.textContent = chat.title;
+        const meta = document.createElement("span");
+        meta.textContent = `${chat.message_count || 0} messages`;
+        button.append(title, meta);
+        button.addEventListener("click", () => openAIChat(chat.id));
+        list.append(button);
+      });
+    }
+
+    async function createAIChat() {
+      const chat = await aiRequest(`/jobs/${aiJobId}/ai/chats`, { method: "POST", body: "{}" });
+      aiState.chats.unshift({ ...chat, message_count: 0 });
+      activeChatId = chat.id;
+      renderAIChats();
+      renderAIMessages([]);
+      document.getElementById("ai-message").focus();
+      setAIStatus("New chat ready.");
+      return chat;
+    }
+
+    async function openAIChat(chatId) {
+      const chat = await aiRequest(`/jobs/${aiJobId}/ai/chats/${chatId}`);
+      activeChatId = chat.id;
+      renderAIChats();
+      renderAIMessages(chat.messages);
+    }
+
+    function renderAIMessages(messages) {
+      const container = document.getElementById("ai-messages");
+      container.replaceChildren();
+      if (!messages.length) {
+        const empty = document.createElement("div");
+        empty.className = "ai-empty";
+        const title = document.createElement("strong");
+        title.textContent = "Start a focused analysis";
+        const text = document.createElement("span");
+        text.textContent = "Your selected sources are attached only when you press Send.";
+        empty.append(title, text);
+        container.append(empty);
+        return;
+      }
+      messages.forEach((message) => {
+        const item = document.createElement("article");
+        item.className = `ai-message ${message.role}`;
+        const role = document.createElement("span");
+        role.className = "ai-message-role";
+        role.textContent = message.role === "assistant" ? "AI" : "You";
+        const content = document.createElement("div");
+        content.className = "ai-message-content";
+        content.textContent = message.content;
+        item.append(role, content);
+        if (message.role === "user" && message.sources.length) {
+          const meta = document.createElement("small");
+          meta.textContent = `${message.sources.join(", ")}${message.include_raw ? " · raw included" : ""}`;
+          item.append(meta);
+        } else if (message.model) {
+          const meta = document.createElement("small");
+          meta.textContent = message.model;
+          item.append(meta);
+        }
+        container.append(item);
+      });
+      container.scrollTop = container.scrollHeight;
+    }
+
+    async function refreshAIChats() {
+      const state = await aiRequest(`/jobs/${aiJobId}/ai`);
+      aiState.chats = state.chats;
+      renderAIChats();
+    }
+
+    document.getElementById("ai-new-chat").addEventListener("click", async () => {
+      try {
+        await createAIChat();
+      } catch (error) {
+        setAIStatus(error.message, true);
+      }
+    });
+
+    document.getElementById("ai-chat-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const input = document.getElementById("ai-message");
+      const message = input.value.trim();
+      const sources = selectedAISources();
+      if (!sources.length) {
+        setAIStatus("Select at least one data source.", true);
+        return;
+      }
+      if (!message) return;
+
+      const send = document.getElementById("ai-send");
+      send.disabled = true;
+      send.textContent = "Working...";
+      setAIStatus("Reading the selected report data...");
+      try {
+        if (!activeChatId) await createAIChat();
+        await aiRequest(`/jobs/${aiJobId}/ai/chats/${activeChatId}/messages`, {
+          method: "POST",
+          body: JSON.stringify({
+            message,
+            model: document.getElementById("ai-model").value,
+            sources,
+            include_raw: document.getElementById("ai-include-raw").checked
+          })
+        });
+        input.value = "";
+        await openAIChat(activeChatId);
+        await refreshAIChats();
+        setAIStatus("Response saved.");
+      } catch (error) {
+        if (activeChatId) await openAIChat(activeChatId).catch(() => {});
+        setAIStatus(error.message, true);
+      } finally {
+        send.disabled = false;
+        send.textContent = "Send";
+      }
+    });
 
     let chartsDrawn = false;
     function drawCharts() {

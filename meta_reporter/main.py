@@ -27,6 +27,7 @@ from .services import (
     validate_client_token,
 )
 from .reports import build_job_report_pptx
+from .ai_chat import ask_openrouter, create_chat, curated_models, get_chat, list_chats, source_catalog
 
 
 app = FastAPI(title="Meta Reporter MVP")
@@ -189,6 +190,56 @@ def results(request: Request, job_id: int):
     if not data:
         raise HTTPException(404, "Job not found")
     return templates.TemplateResponse("results.html", {"request": request, **data})
+
+
+@app.get("/jobs/{job_id}/ai")
+def ai_state(job_id: int):
+    try:
+        return {
+            "models": curated_models(),
+            "sources": source_catalog(job_id),
+            "chats": list_chats(job_id),
+        }
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@app.post("/jobs/{job_id}/ai/chats")
+def new_ai_chat(job_id: int):
+    try:
+        return create_chat(job_id)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@app.get("/jobs/{job_id}/ai/chats/{chat_id}")
+def ai_chat_detail(job_id: int, chat_id: int):
+    try:
+        chat = get_chat(job_id, chat_id)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    if not chat:
+        raise HTTPException(404, "Chat not found")
+    return chat
+
+
+@app.post("/jobs/{job_id}/ai/chats/{chat_id}/messages")
+async def send_ai_message(request: Request, job_id: int, chat_id: int):
+    payload = await request.json()
+    try:
+        return await ask_openrouter(
+            job_id=job_id,
+            chat_id=chat_id,
+            prompt=str(payload.get("message", "")),
+            model=str(payload.get("model", "")),
+            sources=[str(item) for item in payload.get("sources", [])],
+            include_raw=bool(payload.get("include_raw", False)),
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except RuntimeError as exc:
+        status = 503 if "not configured" in str(exc) else 502
+        raise HTTPException(status, str(exc)) from exc
 
 
 @app.get("/jobs/{job_id}/results.csv")

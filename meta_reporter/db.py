@@ -160,6 +160,37 @@ def init_db() -> None:
 
             CREATE INDEX IF NOT EXISTS idx_webhook_events_platform_time ON webhook_events(platform, event_time);
             CREATE INDEX IF NOT EXISTS idx_webhook_events_message_id ON webhook_events(message_id);
+
+            CREATE TABLE IF NOT EXISTS ai_chats (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                client_id INTEGER NOT NULL,
+                job_id INTEGER NOT NULL,
+                date_from TEXT NOT NULL,
+                date_to TEXT NOT NULL,
+                title TEXT NOT NULL DEFAULT 'New chat',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY (client_id) REFERENCES clients(id) ON DELETE CASCADE,
+                FOREIGN KEY (job_id) REFERENCES sync_jobs(id) ON DELETE CASCADE
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_ai_chats_period
+            ON ai_chats(client_id, date_from, date_to, updated_at);
+
+            CREATE TABLE IF NOT EXISTS ai_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                chat_id INTEGER NOT NULL,
+                role TEXT NOT NULL,
+                content TEXT NOT NULL,
+                model TEXT NOT NULL DEFAULT '',
+                sources_json TEXT NOT NULL DEFAULT '[]',
+                include_raw INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (chat_id) REFERENCES ai_chats(id) ON DELETE CASCADE
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_ai_messages_chat
+            ON ai_messages(chat_id, id);
             """
         )
         _migrate_client_tokens(conn)
